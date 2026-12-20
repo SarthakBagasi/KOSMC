@@ -198,10 +198,10 @@ export function CreatorDashboard({
       {/* Open Unboxed Channel Stats */}
       <section
         aria-label="Channel analytics"
-        className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-6 border-b border-white/[0.06] pb-8"
+        className="grid grid-cols-2 gap-x-6 gap-y-6 border-b border-white/[0.06] pb-8 sm:grid-cols-3 lg:grid-cols-6"
       >
         {statItems.map((item) => (
-          <div key={item.label} className="min-w-[84px]">
+          <div key={item.label}>
             <div className="flex items-baseline gap-2">
               <span
                 className={cn(

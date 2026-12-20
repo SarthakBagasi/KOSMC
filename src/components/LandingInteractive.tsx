@@ -349,7 +349,7 @@ export function LandingInteractive({ previewVideos }: LandingInteractiveProps) {
                 <Link
                   key={video.id}
                   href={`/watch/${video.id}`}
-                  className="group relative w-[300px] shrink-0 overflow-hidden rounded-2xl bg-[#14171C] ring-1 ring-white/[0.08] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:ring-white/25 hover:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] sm:w-[340px]"
+                  className="group relative w-[82vw] max-w-[300px] shrink-0 overflow-hidden rounded-2xl bg-[#14171C] ring-1 ring-white/[0.08] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:ring-white/25 hover:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] sm:w-[340px] sm:max-w-none"
                 >
                   <div className="relative aspect-video w-full overflow-hidden">
                     {video.thumbnailUrl ? (
@@ -449,7 +449,7 @@ export function LandingInteractive({ previewVideos }: LandingInteractiveProps) {
           </p>
 
           {/* Sleek Borderless Color-Coded Tab Bar */}
-          <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-1 rounded-full bg-white/[0.04] p-1.5 ring-1 ring-white/[0.09] backdrop-blur-xl">
+          <div className="mt-7 inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl bg-white/[0.04] p-1.5 ring-1 ring-white/[0.09] backdrop-blur-xl sm:rounded-full">
             {ROLE_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeRole === tab.id;
@@ -465,7 +465,7 @@ export function LandingInteractive({ previewVideos }: LandingInteractiveProps) {
                   type="button"
                   onClick={() => setActiveRole(tab.id)}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold transition-all duration-300 sm:text-sm",
+                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-300 sm:gap-2 sm:px-5 sm:py-2 sm:text-sm",
                     isActive
                       ? activeClass
                       : "text-slate-400 hover:bg-white/[0.06] hover:text-white"
@@ -575,7 +575,7 @@ export function LandingInteractive({ previewVideos }: LandingInteractiveProps) {
                   {activeRole === "creator" && (
                     <div className="space-y-4">
                       {/* Live catalog thumbnails row */}
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                         {previewVideos.slice(0, 3).map((v, i) => (
                           <div
                             key={v.id}

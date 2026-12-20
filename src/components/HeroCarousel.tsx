@@ -145,7 +145,7 @@ export function HeroCarousel({
                   )}
                 </div>
 
-                <h1 className="text-4xl font-bold tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
+                <h1 className="text-3xl font-bold tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
                   {video.title}
                 </h1>
                 <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-slate-200/90 sm:text-base">

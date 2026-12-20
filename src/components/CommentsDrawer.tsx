@@ -240,7 +240,10 @@ export function CommentsDrawer({
         </div>
 
         {/* Comments List */}
-        <div className="flex-1 overflow-y-auto px-5 pb-4">
+        <div
+          data-lenis-prevent
+          className="flex-1 overflow-y-auto px-5 pb-4"
+        >
           {loading ? (
             <ul className="space-y-4 pt-2" aria-label="Loading comments">
               {[0, 1, 2].map((i) => (

@@ -99,7 +99,7 @@ export function WatchFeed({
   }, [activeIndex, count, scrollToIndex]);
 
   return (
-    <div className="relative flex h-[calc(100vh-4rem)] w-full flex-col bg-[#0B0D10]">
+    <div className="relative flex h-[calc(100dvh-4rem)] w-full flex-col bg-[#0B0D10]">
       {/* Subtle floating top bar */}
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-30 mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
         <Link
@@ -134,7 +134,7 @@ export function WatchFeed({
               }}
               data-slide-index={idx}
               aria-label={`Now watching: ${video.title}`}
-              className="flex h-[calc(100vh-4rem)] w-full snap-start snap-always flex-col justify-center overflow-y-auto px-4 pb-5 pt-11 sm:px-6 lg:px-8"
+              className="flex h-[calc(100dvh-4rem)] w-full snap-start snap-always flex-col justify-center overflow-y-auto px-3 pb-6 pt-12 sm:px-6 lg:px-8"
             >
               <div className="mx-auto w-full max-w-5xl">
                 <WatchPlayer

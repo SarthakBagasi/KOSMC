@@ -553,7 +553,7 @@ export function WatchPlayer({
       )}
 
       {/* Cinema Player Stage + Right Vertical Action Stack */}
-      <div className="mx-auto flex w-full items-center justify-center gap-5">
+      <div className="mx-auto flex w-full items-center justify-center xl:gap-5">
         {/* Cinema Player Stage */}
         <div
           ref={stageRef}
