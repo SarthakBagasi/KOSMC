@@ -1,46 +1,63 @@
 # KOSMC Stream
 
-A production-quality, cinematic dark-mode OTT video streaming platform built with **Next.js (App Router)**, **TypeScript**, **TailwindCSS v4**, **Zod**, **Neon PostgreSQL + Drizzle ORM**, **Clerk Authentication & RBAC**, and **Upstash Blob** (`@upstash/blob` + `@upstash/blob/react`).
+A responsive, cinematic dark-mode OTT video streaming platform built with **Next.js 15 (App Router)**, **TypeScript**, **TailwindCSS v4**, **Zod**, **Neon PostgreSQL + Drizzle ORM**, **Clerk Authentication & RBAC (Core 3)**, **Upstash Blob** (`@upstash/blob` + `@upstash/blob/react`), and **Lenis**.
+
+- **Live Deployment:** [https://kosmc-flax.vercel.app](https://kosmc-flax.vercel.app)
+- **Repository:** [https://github.com/SarthakBagasi/KOSMC](https://github.com/SarthakBagasi/KOSMC)
+- **Architecture & ER Diagrams:** [`docs/architecture.md`](docs/architecture.md)
+- **Engineering Decisions & Trade-Offs:** [`docs/engineering-decisions.md`](docs/engineering-decisions.md)
+- **Presentation Deck (10 Slides):** [`docs/presentation.md`](docs/presentation.md)
 
 ---
 
-## Features & Architecture
+## Demo Credentials (Live Evaluation)
 
-Three unified experiences in a single responsive application (`#0B0D10` obsidian backdrop, `#14171C` elevated cards, `#3B82F6` ambient blue accent):
+> Clerk is running in **Development mode** for this evaluation. If prompted for a verification code on a new browser/device, enter **`424242`**.
 
-1. **Landing Page (`/`)**: Product pitch, three entry cards (**Creator**, **Audience**, **Guest**), and role comparison matrix.
+| Role | Email | Password |
+| --- | --- | --- |
+| **Creator** | `creator+clerk_test@example.com` | `kosmccreator2026` |
+| **Audience** | `audience+clerk_test@example.com` | `kosmcviewer2026` |
+| **Guest** | *(no login required — click **Continue as Guest** on `/`)* | — |
+
+You can also register fresh accounts via `/sign-up?role=creator` or `/sign-up?role=audience`.
+
+---
+
+## Features
+
+Three unified experiences in a single responsive application (`#0B0D10` obsidian backdrop, `#14171C` elevated surfaces, `#3B82F6` ambient blue accent):
+
+1. **Landing Page (`/`)**:
+   - Cinematic crossfading backdrop slider, three entry cards (**Creator**, **Audience**, **Guest**), **Now Streaming** horizontal shelf, interactive **Three experiences, one platform** showcase, and role access comparison cards.
 2. **Creator Studio (`/creator`, `/creator/videos/new`, `/creator/videos/[id]/edit`)**:
-   - Overview metrics (Total Videos, Published, Drafts, Total Views).
-   - Direct-to-Upstash-Blob browser uploads using `uploadHandler` + typed `uploadHooks` with progress bar, cancel, retry, and automatic multipart handling (MP4/WebM up to `25mb`, JPEG/PNG/WebP thumbnails up to `5mb`) plus optional public MP4 URL fallback for demos.
-   - Quick Publish/Unpublish toggle, Edit, and Delete with confirmation modal and automatic stored object cleanup.
+   - Unboxed live analytics strip (**Total Views**, **Subscribers**, **Likes**, **Videos**, **Live**, **Drafts**).
+   - Drag-and-drop direct-to-Upstash-Blob uploads with auto-duration detection, live progress, cancel/retry, instant local thumbnail preview, and collapsible external MP4 URL fallback.
+   - Live 16:9 catalog card preview, Draft/Published toggle, Guest vs. Members-Only visibility switch, search/sort/grid-or-list view, and delete confirmation modal with stored object cleanup.
 3. **Audience & Guest Experience (`/browse`, `/watch/[id]`, `/creators/[id]`, `/watchlist`, `/profile`)**:
-   - Featured hero banner, category filter chips, debounced live search bar, skeleton loaders, empty states, and toasts.
-   - HTML5 player fetching short-lived signed read URLs (`expiresIn: '10m'`) from `/api/videos/[id]/playback` and incrementing views via `POST /api/videos/[id]/view`.
-   - Guests can stream public videos (`isPublicGuest = true`) and are prompted with a clean Sign-In / Sign-Up modal on Watchlist clicks.
+   - **Browse**: Full-bleed hero carousel, **Continue Watching** shelf (auto-resumes at `?t=<seconds>`), **Top Picks Today** ranked rail, **All Originals** grid with genre filter chips, sorting, and live debounced `Ctrl+K` navbar search.
+   - **Watch**: Vertical scroll-snap feed (`100dvh`-safe on mobile), custom 16:9 cinema player with blurred ambient pillarbox backdrop for portrait clips, hover timeline scrub, keyboard shortcuts (`Space`, `M`, `F`), **Like**, **Save**, **Comments** floating drawer (post/delete/sort), **Subscribe**, and **Share** controls.
+   - **Creator Channels (`/creators/[id]`)**: Seamless ambient channel header, live Subscribe button with count, share link, and sortable/filterable releases grid.
+   - **Watchlist (`/watchlist`)**: Personal screening queue with genre chips, **Grid / Queue List** toggle, and quick remove.
+   - **Profile (`/profile`)**: Edit `fullName` and `bio` (`role` is strictly read-only) plus themed Clerk **Account & Security** modal.
+   - **Smooth Scrolling**: Global **Lenis** smooth scroll (automatically paused on `/watch/*` to preserve crisp scroll-snap playback).
 
 ---
 
 ## Security & Multi-Layer RBAC
 
-- **Authentication**: Clerk (`@clerk/nextjs`) manages sessions, registration, login, and logout.
-- **Role Locking**: `role` (`'creator' | 'audience'`) is stored in Clerk `publicMetadata.role` and mirrored into Neon `users.role`. It is set **once** during `/onboarding` (via `/api/onboarding`) and can never be changed via API payloads (`profileUpdateSchema` uses `.strict()` to reject `role` tampering).
-- **Webhook + Fallback Sync**: Verified Clerk webhook at `POST /api/webhooks/clerk` (using `svix`) syncs `user.created`, `user.updated`, and `user.deleted`. A safe fallback sync runs on the first authenticated request in local dev.
+- **Authentication**: Clerk (`@clerk/nextjs` v7 / Core 3) manages sessions, cookies, registration, login, and logout.
+- **Immutable Role Lock**: `role` (`'creator' | 'audience'`) is stored in Clerk `publicMetadata.role` and mirrored into Neon `users.role`. It is assigned **once** during `/onboarding` (`/api/onboarding`) and rejected (`403`) on any attempt to overwrite or escalate via API payloads (`profileUpdateSchema` uses `.strict()`).
+- **Webhook + Fallback Sync**: Verified Clerk webhook at `POST /api/webhooks/clerk` (`svix`) syncs `user.created`, `user.updated`, and `user.deleted`. A safe fallback sync runs on first authenticated request for local dev / fresh accounts.
 - **Defense in Depth**:
   1. `src/middleware.ts` (`clerkMiddleware`) protects `/creator(.*)`, `/watchlist(.*)`, `/profile(.*)`, and `/onboarding`.
-  2. Every API handler checks `await auth()`, resolves the authoritative role from Neon PostgreSQL, and enforces video ownership (`video.creatorId === dbUser.id`) — returning clean `401` / `403` JSON responses.
-  3. Upstash Blob upload handler (`src/lib/uploads.ts` → `/api/uploads`) verifies Clerk auth and creator role in `context`, enforces MIME/size constraints, and generates safe server-side object paths scoped to `${dbUser.id}/${uuid}.${ext}` (never trusting client filenames).
-  4. Bucket is **private** — videos and uploaded thumbnails are served only via short-lived signed read URLs (`bucket.signedReadUrl`), never via guessable public URLs.
-  5. Security headers configured in `next.config.ts` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`).
-  6. Parameterized Drizzle ORM queries (SQLi-safe), React auto-escaping (XSS-safe), Zod validation on all inputs, and lightweight rate limiting on `/api/uploads`, `/api/onboarding`, and mutation routes.
+  2. Every API handler verifies `await auth()`, reads the authoritative role from Neon PostgreSQL, and enforces ownership (`video.creatorId === dbUser.id`, `comment.userId === dbUser.id`), returning clean `401` / `403` JSON responses.
+  3. Upstash Blob upload handler (`src/lib/uploads.ts` → `/api/uploads`) verifies creator role, enforces MIME/size limits (`25 MB` video, `5 MB` thumbnail), and generates safe UUID paths scoped to `${dbUser.id}/${uuid}.${ext}`.
+  4. Bucket is **private** — videos and uploaded thumbnails are served only via short-lived signed read URLs (`expiresIn: '10m'`). `resolveThumbnailUrl()` always re-signs `thumbnailKey` fresh.
+  5. Security headers in `next.config.ts` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`).
+  6. Parameterized Drizzle ORM queries (SQLi-safe), React auto-escaping (XSS-safe), Zod input validation, and rate limiting on `/api/uploads`, `/api/onboarding`, and mutation routes.
 
----
-
-## Prerequisites
-
-- **Node.js** 20+ (tested on v22)
-- **Neon PostgreSQL** database (https://neon.tech)
-- **Clerk** application (https://dashboard.clerk.com)
-- **Upstash Blob** private bucket (https://console.upstash.com/blob — optional for seeded public MP4 demos; required for direct uploads)
+See [`docs/architecture.md`](docs/architecture.md) and [`docs/engineering-decisions.md`](docs/engineering-decisions.md) for diagrams, trade-offs, and scaling details.
 
 ---
 
@@ -53,7 +70,7 @@ npm install
 # 2. Copy environment template and fill in credentials
 cp .env.example .env.local
 
-# 3. Push Drizzle schema to Neon PostgreSQL
+# 3. Push schema (or apply SQL migrations in drizzle/0000_*.sql and drizzle/0001_engagement_tables.sql)
 npm run db:push
 
 # 4. Seed 5 categories, 2 creators, 1 audience user, and 8 demo videos
@@ -65,9 +82,7 @@ npm run dev
 
 Visit `http://localhost:3000`.
 
----
-
-## Environment Variables (`.env.example`)
+### Environment Variables (`.env.example`)
 
 | Variable | Description |
 | --- | --- |
@@ -75,99 +90,50 @@ Visit `http://localhost:3000`.
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key (`pk_test_...` / `pk_live_...`) |
 | `CLERK_SECRET_KEY` | Clerk secret key (`sk_test_...` / `sk_live_...`) |
 | `CLERK_WEBHOOK_SECRET` | Svix signing secret from Clerk Dashboard → Webhooks (`whsec_...`) |
-| `UPSTASH_BLOB_TOKEN` | Upstash Blob access token for your **private** bucket (read server-side via `Bucket.fromEnv()`) |
+| `UPSTASH_BLOB_TOKEN` | Upstash Blob access token for your **private** bucket |
 
 ---
 
-## Upstash Blob Setup
+## Database Migrations & Seed
 
-1. Open the [Upstash Console → Blob](https://console.upstash.com/blob) and click **Create Bucket**.
-2. Choose **Private** access so draft and members-only videos are never publicly accessible via guessable URLs.
-3. Copy the generated `UPSTASH_BLOB_TOKEN` and add it to:
-   - `.env.local` for local development (`UPSTASH_BLOB_TOKEN="..."`)
-   - **Vercel Project Settings → Environment Variables** for deployments
-4. No manual bucket CORS setup is required — Upstash Blob's `uploadHandler` (`/api/uploads`) + `uploadHooks` handle presigning, direct browser PUTs, multipart uploads (automatically above 16 MB), retries, and completion verification.
-
-### MVP vs. Scale Trade-Off
-
-- **MVP (Current)**: **Upstash Blob** gives a zero-friction, private object store with a generous **1 GB free tier (no credit card required)** and first-class Next.js `uploadHandler` / `uploadHooks` integration. Video uploads are capped at `25mb` (and thumbnails at `5mb`) to stay comfortably within the free tier.
-- **High Video Egress Scale**: Once traffic and catalog sizes grow past the MVP stage, swap the storage implementation inside `src/lib/storage.ts` and `src/lib/uploads.ts` to raw **Cloudflare R2** (zero egress fees) or a dedicated adaptive-bitrate video pipeline (**Mux** or **Cloudflare Stream**).
+- `drizzle/0000_warm_the_hand.sql`: core tables (`users`, `categories`, `videos`, `watchlist`).
+- `drizzle/0001_engagement_tables.sql`: engagement tables (`video_likes`, `subscriptions`, `comments`).
+- `npm run db:seed` idempotently inserts 5 categories, 3 demo DB mirror users, and 8 demo videos (5 public guest, 1 members-only, 2 private drafts) using verified HTTP-206 sample MP4 streams and 16:9 Unsplash stills.
 
 ---
 
-## Clerk Webhook Setup
-
-1. In **Clerk Dashboard → Webhooks → Add Endpoint**, point to:
-   - Production: `https://your-domain.vercel.app/api/webhooks/clerk`
-   - Local dev: use `ngrok` or `cloudflared` tunnel to `http://localhost:3000/api/webhooks/clerk`
-2. Subscribe to events: `user.created`, `user.updated`, `user.deleted`.
-3. Copy the **Signing Secret** into `CLERK_WEBHOOK_SECRET`.
-4. (Optional but recommended) In **Clerk Dashboard → Sessions → Customize session token**, include:
-   ```json
-   {
-     "publicMetadata": "{{user.public_metadata}}"
-   }
-   ```
-   so `src/middleware.ts` can verify roles at the edge without a round-trip.
-
----
-
-## Seeded Demo Records
-
-Running `npm run db:seed` creates (idempotently):
-- **Categories (5)**: Sci-Fi & Speculative, Documentary, Animation & Shorts, Action & Thriller, Cinematography & Art
-- **Users (3)** (database mirror rows for demo catalog & RBAC testing):
-  - Creator 1: `aria.vance@kosmc.demo` (`user_demo_creator_aria`)
-  - Creator 2: `marcus.solis@kosmc.demo` (`user_demo_creator_marcus`)
-  - Audience: `elena.park@kosmc.demo` (`user_demo_audience_elena`)
-- **Videos (8)**: 5 public guest published videos, 1 members-only published video, and 2 private creator drafts.
-
-To test authenticated flows interactively, sign up through Clerk via `/sign-up?role=creator` or `/sign-up?role=audience`.
-
----
-
-## Testing & Quality Commands
+## Testing & Verification Commands
 
 ```bash
-# Typecheck
-npm run typecheck
-
-# Unit & RBAC/Validation/Upstash Blob tests (Vitest)
-npm test
-
-# Production build
-npm run build
-
-# End-to-end tests (Playwright)
-npx playwright install chromium
-npm run test:e2e
-```
-
-For the authenticated Playwright RBAC/ownership tests, provide Clerk storage state files:
-
-```bash
-E2E_PUBLIC_VIDEO_ID=<seeded-public-video-uuid> \
-E2E_AUDIENCE_STATE=./playwright/.auth/audience.json \
-E2E_CREATOR_STATE=./playwright/.auth/creator.json \
-E2E_OTHER_CREATOR_VIDEO_ID=<other-creator-video-uuid> \
-npm run test:e2e
+npm run typecheck   # TypeScript strict check
+npm test            # Vitest unit tests (RBAC, rate-limit, storage, Zod validation)
+npm run build       # Production Next.js build
+npm run test:e2e    # Playwright E2E tests (see playwright.config.ts)
 ```
 
 ---
 
 ## Deploying to Vercel
 
-1. Push the repository to GitHub/GitLab and import into Vercel.
-2. Add all environment variables from `.env.example` (including `UPSTASH_BLOB_TOKEN`) under **Project Settings → Environment Variables**.
-3. Run `npm run db:push` and `npm run db:seed` against your Neon production branch.
-4. Update the Clerk webhook URL with your Vercel domain.
-5. Deploy!
+1. Import `SarthakBagasi/KOSMC` into [vercel.com/new](https://vercel.com/new).
+2. Add all environment variables from `.env.example`.
+3. Ensure both SQL migrations (`0000_warm_the_hand.sql`, `0001_engagement_tables.sql`) are applied to Neon and run `npm run db:seed`.
+4. Configure Clerk allowed origins / redirect URLs and webhook endpoint `https://<your-domain>.vercel.app/api/webhooks/clerk`.
 
 ---
 
 ## Known Limitations
 
-- **Rate Limiter**: Uses an in-memory fixed-window `Map` (`src/lib/rate-limit.ts`). In multi-region serverless deployments, swap the backing store for Upstash Redis or Cloudflare Durable Objects.
-- **Signed Playback Window**: Upstash Blob caps signed read URLs at `10m` (600 seconds); long videos will require re-signing playback URLs when migrating to larger assets / adaptive streaming.
-- **Video Transcoding**: Direct uploads stream raw MP4/WebM via signed URLs without adaptive bitrate HLS/DASH transcoding. For production scale, integrate Cloudflare Stream or Mux.
-- **Analytics**: View counts use a rate-limited atomic counter (`POST /api/videos/[id]/view`). Unique viewer deduplication and watch-time telemetry can be layered on with a dedicated events table.
+- **In-Memory Rate Limiter**: Fixed-window `Map` (`src/lib/rate-limit.ts`) resets across serverless cold starts; swap to Upstash Redis at scale.
+- **Signed URL Window**: Upstash Blob caps signed read URLs at `10m` (600s).
+- **No Adaptive Transcoding**: Streams raw MP4/WebM without HLS/DASH transcoding; migrate to Mux or Cloudflare Stream at high egress scale.
+- **Continue Watching Storage**: Stored in `localStorage` for instant MVP resume (always paired with live server-signed thumbnails).
+- **Clerk Development Instance**: Currently deployed with Clerk Development keys (`+clerk_test` / `424242` for convenient evaluator access). Switch to a Clerk Production instance for public launch.
+
+---
+
+## Third-Party Services & AI Disclosure
+
+- **Managed Services**: [Vercel](https://vercel.com) (hosting), [Neon](https://neon.tech) (serverless PostgreSQL), [Clerk](https://clerk.com) (authentication), [Upstash Blob](https://upstash.com) (private object storage).
+- **Sample Media**: Public demo MP4 streams from `vjs.zencdn.net`, `media.w3.org`, `test-videos.co.uk`, `interactive-examples.mdn.mozilla.net`, and `w3schools.com`; artwork from Unsplash.
+- **AI-Assisted Development**: Built with significant AI coding assistance (architecture scaffolding, UI refinement, migration scripts, unit tests, and documentation). All architecture decisions, flows, security checks, and deployment configuration were reviewed, tested, and verified end to end.

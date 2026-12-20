@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   browseQuerySchema,
+  createCommentSchema,
   createVideoSchema,
   MAX_THUMBNAIL_SIZE_BYTES,
   MAX_VIDEO_SIZE_BYTES,
@@ -161,5 +162,20 @@ describe("Zod Validation Schemas", () => {
     const parsed = browseQuerySchema.parse({});
     expect(parsed.limit).toBe(24);
     expect(parsed.offset).toBe(0);
+  });
+
+  it("validates comment body trimming and length limits", () => {
+    const valid = createCommentSchema.safeParse({
+      body: "  Incredible cinematography!  ",
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.body).toBe("Incredible cinematography!");
+    }
+
+    expect(createCommentSchema.safeParse({ body: "   " }).success).toBe(false);
+    expect(
+      createCommentSchema.safeParse({ body: "a".repeat(1001) }).success
+    ).toBe(false);
   });
 });

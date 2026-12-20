@@ -178,21 +178,32 @@ describe("Upstash Blob Storage Helpers", () => {
     expect(mockDel).toHaveBeenCalledWith("user-123/video.mp4");
   });
 
-  it("prefers external thumbnail URL and signs private thumbnail keys", async () => {
-    const external = await resolveThumbnailUrl(
-      "user-123/thumb.png",
-      "https://images.unsplash.com/photo-123"
-    );
-    expect(external).toBe("https://images.unsplash.com/photo-123");
-    expect(mockSignedReadUrl).not.toHaveBeenCalled();
-
+  it("always signs private thumbnail keys first and ignores stale R2 URLs", async () => {
     const expiresAt = new Date(Date.now() + 600_000);
     mockSignedReadUrl.mockResolvedValueOnce({
       url: "https://blob.upstash.example/thumb-signed",
       expiresAt,
     });
-    const signed = await resolveThumbnailUrl("user-123/thumb.png", null);
+    const signed = await resolveThumbnailUrl(
+      "user-123/thumb.png",
+      "https://acct.r2.cloudflarestorage.com/bucket/stale.png?X-Amz-Expires=600"
+    );
     expect(signed).toBe("https://blob.upstash.example/thumb-signed");
+    expect(mockSignedReadUrl).toHaveBeenCalledWith("user-123/thumb.png", {
+      expiresIn: "10m",
+    });
+
+    const external = await resolveThumbnailUrl(
+      null,
+      "https://images.unsplash.com/photo-123"
+    );
+    expect(external).toBe("https://images.unsplash.com/photo-123");
+
+    const staleOnly = await resolveThumbnailUrl(
+      null,
+      "https://acct.r2.cloudflarestorage.com/bucket/stale.png"
+    );
+    expect(staleOnly).toBeNull();
   });
 });
 
